@@ -1,0 +1,3 @@
+# Options All +Indexes из задания имеет недопустимый синтаксис в Apache 2.4.
+Options +Indexes
+DirectoryIndex index.php
