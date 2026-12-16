@@ -16,7 +16,7 @@ if ($count === false || $lastVisit === '') {
 }
 $count++;
 
-// Сохраняем текущий визит для следующего запроса.
+// Сохраняем текущий визит для следующего запроса
 $now = time();
 $expires = $now + 86400;
 setcookie('visits', (string) $count, $expires);
