@@ -12,8 +12,8 @@ $now = time();
 $today = getdate($now);
 $hour = $today['hours'];
 
-$birthMonth = 11;
-$birthDay = 14;
+$birthMonth = 5;
+$birthDay = 20;
 $birthday = mktime(0, 0, 0, $birthMonth, $birthDay, $today['year']);
 if ($birthday < $now) {
     $birthday = mktime(0, 0, 0, $birthMonth, $birthDay, $today['year'] + 1);
