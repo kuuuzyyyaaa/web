@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$to = 'twinkyo557@gmail.com';
+$to = 'kirillkuzn20052005@gmail.com';
 $subject = '';
 $body = '';
 $message = '';
