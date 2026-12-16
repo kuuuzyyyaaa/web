@@ -27,7 +27,7 @@ spl_autoload_register(
 $user1 = new User('Анна', 'anna', 'demo-pass-1');
 $user2 = new User('Иван', 'ivan', 'demo-pass-2');
 $user3 = new User('Мария', 'maria', 'demo-pass-3');
-$user = new SuperUser('Олег', 'oleg', 'demo-pass-4', 'Администратор');
+$user = new SuperUser('Александр', 'alex', 'demo-pass-4', 'Администратор');
 ?>
 <!DOCTYPE html>
 <html lang="ru">
