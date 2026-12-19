@@ -1,0 +1,11 @@
+@startuml
+title ER-диаграмма БД гостевой книги (lab8)
+
+entity "msgs" as msgs {
+  * **id** : INT UNSIGNED <<PK, AUTO_INCREMENT>>
+  --
+  * name : VARCHAR(100)
+  * email : VARCHAR(100)
+  * msg : TEXT
+}
+@enduml
