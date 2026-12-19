@@ -6,7 +6,7 @@ $count = filter_var($_COOKIE['visits'] ?? '', FILTER_VALIDATE_INT, [
 ]);
 $lastVisit = $_COOKIE['last_visit'] ?? '';
 if (is_string($lastVisit)) {
-    $lastVisit = htmlspecialchars(trim($lastVisit));
+    $lastVisit = htmlspecialchars(trim($lastVisit), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 } else {
     $lastVisit = '';
 }
@@ -16,11 +16,20 @@ if ($count === false || $lastVisit === '') {
 }
 $count++;
 
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
 // Сохраняем текущий визит для следующего запроса
 $now = time();
-$expires = $now + 86400;
-setcookie('visits', (string) $count, $expires);
-setcookie('last_visit', date('d-m-Y H:i:s', $now), $expires);
+$cookieOptions = [
+    'expires' => $now + 86400,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+];
+setcookie('visits', (string) $count, $cookieOptions);
+setcookie('last_visit', date('d-m-Y H:i:s', $now), $cookieOptions);
 
 $lastDigit = $count % 10;
 $lastTwoDigits = $count % 100;
