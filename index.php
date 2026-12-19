@@ -8,7 +8,7 @@ $labs = [
         ['lab1/switch.php', 'Оператор switch (switch.php)'],
         ['lab1/match.php', 'Выражение match (match.php)'],
         ['lab1/array.php', 'Массивы (array.php)'],
-        ['lab1/constamt.php', 'Константы (constamt.php)'],
+        ['lab1/constant.php', 'Константы (constamt.php)'],
     ],
     'Лабораторная работа №2' => [
         ['lab2/for.php', 'Цикл for (for.php)'],
