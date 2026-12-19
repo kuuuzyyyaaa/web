@@ -1,7 +1,14 @@
 <?php
 declare(strict_types=1);
 
-$files = @scandir(__DIR__);
+const ALLOWED_IMAGE_MIMES = [
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+];
+
+$files = scandir(__DIR__);
 $images = [];
 
 if ($files !== false) {
@@ -12,7 +19,7 @@ if ($files !== false) {
         }
 
         $mime = mime_content_type($path);
-        if ($mime !== false && str_starts_with($mime, 'image/')) {
+        if ($mime !== false && in_array($mime, ALLOWED_IMAGE_MIMES, true)) {
             $images[] = $file;
         }
     }
@@ -57,7 +64,7 @@ if ($files !== false) {
     <?php else: ?>
         <div class="gallery">
             <?php foreach ($images as $file): ?>
-                <img src="<?= rawurlencode($file) ?>" alt="<?= htmlspecialchars($file) ?>" loading="lazy">
+                <img src="<?= rawurlencode($file) ?>" alt="<?= htmlspecialchars($file, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" loading="lazy">
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
