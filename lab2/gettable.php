@@ -12,7 +12,19 @@ function getTable(int $cols = 10, int $rows = 10, string $color = 'yellow'): int
 {
     static $count = 0;
     $count++;
-    $color = htmlspecialchars($color);
+
+    if ($cols <= 0) {
+        $cols = 10;
+    }
+    if ($rows <= 0) {
+        $rows = 10;
+    }
+
+    $color = strtolower(trim($color));
+    if (preg_match('/\A(?:#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]{3,20})\z/', $color) !== 1) {
+        $color = 'yellow';
+    }
+    $safeColor = htmlspecialchars($color, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     echo '<table><tbody>';
     for ($row = 1; $row <= $rows; $row++) {
@@ -20,7 +32,7 @@ function getTable(int $cols = 10, int $rows = 10, string $color = 'yellow'): int
         for ($col = 1; $col <= $cols; $col++) {
             $value = $row * $col;
             if ($row === 1 || $col === 1) {
-                echo "<th style='background-color: $color'>$value</th>";
+                echo "<th style='background-color: $safeColor'>$value</th>";
             } else {
                 echo "<td>$value</td>";
             }
