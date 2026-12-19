@@ -8,21 +8,17 @@ namespace App\Classes;
  */
 class User
 {
-    public string $name;
-    public string $login;
-    private string $password;
-
     /**
      * Создаёт пользователя с именем, логином и паролем.
      * @param string $name Имя пользователя.
      * @param string $login Логин пользователя.
      * @param string $password Пароль пользователя.
      */
-    public function __construct(string $name, string $login, string $password)
-    {
-        $this->name = $name;
-        $this->login = $login;
-        $this->password = $password;
+    public function __construct(
+        public string $name,
+        public string $login,
+        private string $password
+    ) {
     }
 
     /**
