@@ -21,10 +21,13 @@ if ($hour < 6) {
 
 $title = 'Сайт нашей школы';
 $header = "$welcome, Гость!";
-$id = $_GET['id'] ?? '';
-$id = is_string($id) ? strtolower(strip_tags(trim($id))) : '';
+$rawId = $_GET['id'] ?? '';
+$id = is_string($rawId) ? strtolower(strip_tags(trim($rawId))) : '';
+$isNotFound = false;
 
 switch ($id) {
+    case '':
+        break;
     case 'about':
         $title = 'О сайте';
         $header = 'О нашем сайте';
@@ -41,6 +44,12 @@ switch ($id) {
         $title = 'Он-лайн калькулятор';
         $header = 'Калькулятор';
         break;
+    default:
+        http_response_code(404);
+        $title = 'Страница не найдена';
+        $header = 'Ошибка 404';
+        $isNotFound = true;
+        break;
 }
 ?>
 <!DOCTYPE html>
@@ -48,7 +57,7 @@ switch ($id) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= $title ?></title>
+  <title><?= htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -57,24 +66,28 @@ switch ($id) {
     <?php require __DIR__ . '/inc/top.inc.php'; ?>
   </header>
   <section>
-    <h1><?= $header ?></h1>
+    <h1><?= htmlspecialchars($header, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1>
     <!-- Область основного контента -->
     <?php
-    switch ($id) {
-        case 'about':
-            include __DIR__ . '/about.php';
-            break;
-        case 'contact':
-            include __DIR__ . '/contact.php';
-            break;
-        case 'table':
-            include __DIR__ . '/table.php';
-            break;
-        case 'calc':
-            include __DIR__ . '/calc.php';
-            break;
-        default:
-            include __DIR__ . '/inc/index.inc.php';
+    if ($isNotFound) {
+        echo '<p>Запрошенный раздел не найден. Перейдите на <a href="index.php">главную страницу</a>.</p>';
+    } else {
+        switch ($id) {
+            case 'about':
+                include __DIR__ . '/about.php';
+                break;
+            case 'contact':
+                include __DIR__ . '/contact.php';
+                break;
+            case 'table':
+                include __DIR__ . '/table.php';
+                break;
+            case 'calc':
+                include __DIR__ . '/calc.php';
+                break;
+            default:
+                include __DIR__ . '/inc/index.inc.php';
+        }
     }
     ?>
   </section>
