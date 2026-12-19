@@ -1,6 +1,21 @@
 <?php
 declare(strict_types=1);
 
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => $isHttps,
+]);
+session_start();
+
+if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['csrf_token'];
+
 /**
  * Читает текстовое поле формы и убирает пробелы по краям.
  * @param array $data Данные формы.
@@ -19,25 +34,34 @@ function readField(array $data, string $key): string
 }
 
 /**
- * Подготавливает текст из базы к выводу в HTML.
- * @param string $text Текст из записи гостевой книги.
+ * Экранирует текст из базы для безопасного вывода в HTML.
+ * @param string $text Исходный текст.
  * @return string Текст с экранированными HTML-символами.
  */
 function showText(string $text): string
 {
-    // Новые записи уже содержат HTML-сущности, поэтому сначала декодируем их.
-    return htmlspecialchars(htmlspecialchars_decode($text));
+    return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Проверяет CSRF-токен из POST-запроса.
+ * @param string $expected Токен из сессии.
+ * @return bool Результат проверки.
+ */
+function verifyCsrf(string $expected): bool
+{
+    $provided = $_POST['csrf_token'] ?? '';
+    return is_string($provided) && hash_equals($expected, $provided);
 }
 
 $error = '';
-$result = null;
+$rows = null;
 $name = '';
 $email = '';
 $msg = '';
 $config = __DIR__ . '/config.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-// Задание 1. Подключение к базе и добавление сообщения.
 if (!is_file($config)) {
     $error = 'Скопируйте config-sample.php в config.php и укажите данные MySQL.';
 } elseif (!extension_loaded('mysqli')) {
@@ -55,29 +79,40 @@ if (!is_file($config)) {
             mysqli_set_charset($db, DB_CHARSET);
 
             if ($method === 'POST') {
-                $name = readField($_POST, 'name');
-                $email = readField($_POST, 'email');
-                $msg = readField($_POST, 'msg');
+                if (!verifyCsrf($csrfToken)) {
+                    $error = 'Недействительный токен безопасности. Обновите страницу и повторите попытку.';
+                } elseif (isset($_POST['delete_id'])) {
+                    $id = readField($_POST, 'delete_id');
 
-                if ($name === '' || $msg === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                    $error = 'Введите имя, действительный адрес E-mail и любое сообщение.';
+                    if (preg_match('/\A[1-9][0-9]{0,19}\z/', $id) !== 1
+                        || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)) {
+                        $error = 'Некорректный номер записи.';
+                    } else {
+                        $stmt = mysqli_prepare($db, 'DELETE FROM msgs WHERE id = ?');
+                        mysqli_stmt_bind_param($stmt, 's', $id);
+                        mysqli_stmt_execute($stmt);
+                        mysqli_stmt_close($stmt);
+                        mysqli_close($db);
+
+                        header('Location: gbook.php', true, 303);
+                        exit;
+                    }
                 } else {
-                    $safeName = htmlspecialchars($name);
-                    $safeEmail = htmlspecialchars($email);
-                    $safeMsg = htmlspecialchars($msg);
+                    $name = readField($_POST, 'name');
+                    $email = readField($_POST, 'email');
+                    $msg = readField($_POST, 'msg');
 
-                    // Длины проверяем после экранирования, так как в базу пойдёт этот текст.
-                    if (preg_match('/\A.{1,100}\z/us', $safeName) !== 1 || strlen($safeEmail) > 100) {
+                    if ($name === '' || $msg === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                        $error = 'Введите имя, действительный адрес E-mail и любое сообщение.';
+                    } elseif (preg_match('/\A.{1,100}\z/us', $name) !== 1 || strlen($email) > 100) {
                         $error = 'Имя или E-mail слишком длинные. Сократите их и попробуйте снова.';
-                    } elseif (strlen($safeMsg) > 65535) {
+                    } elseif (strlen($msg) > 65535) {
                         $error = 'Сообщение слишком длинное. Сократите его и попробуйте снова.';
                     } else {
-                        $sqlName = mysqli_real_escape_string($db, $safeName);
-                        $sqlEmail = mysqli_real_escape_string($db, $safeEmail);
-                        $sqlMsg = mysqli_real_escape_string($db, $safeMsg);
-
-                        $sql = "INSERT INTO msgs (name, email, msg) VALUES ('$sqlName', '$sqlEmail', '$sqlMsg')";
-                        mysqli_query($db, $sql);
+                        $stmt = mysqli_prepare($db, 'INSERT INTO msgs (name, email, msg) VALUES (?, ?, ?)');
+                        mysqli_stmt_bind_param($stmt, 'sss', $name, $email, $msg);
+                        mysqli_stmt_execute($stmt);
+                        mysqli_stmt_close($stmt);
                         mysqli_close($db);
 
                         header('Location: gbook.php', true, 303);
@@ -86,25 +121,9 @@ if (!is_file($config)) {
                 }
             }
 
-            // Задание 3. Удаление записи по id, переданному в ссылке.
-            if ($method === 'GET' && isset($_GET['del'])) {
-                $id = readField($_GET, 'del');
-
-                // SERIAL хранит беззнаковое 64-битное число. Проверяем его как строку.
-                if (preg_match('/\A[1-9][0-9]{0,19}\z/', $id) !== 1
-                    || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)) {
-                    $error = 'Некорректный номер записи.';
-                } else {
-                    mysqli_query($db, "DELETE FROM msgs WHERE id = $id");
-                    mysqli_close($db);
-
-                    header('Location: gbook.php', true, 303);
-                    exit;
-                }
-            }
-
-            // Задание 2. Сначала показываем записи с наибольшим id.
             $result = mysqli_query($db, 'SELECT id, name, email, msg FROM msgs ORDER BY id DESC');
+            $rows = mysqli_fetch_all($result, MYSQLI_ASSOC);
+            mysqli_free_result($result);
             mysqli_close($db);
         } catch (mysqli_sql_exception $e) {
             error_log($e->getMessage());
@@ -113,7 +132,7 @@ if (!is_file($config)) {
     }
 }
 
-if ($result === null) {
+if ($rows === null) {
     http_response_code(503);
 }
 ?>
@@ -128,34 +147,34 @@ if ($result === null) {
     <h1>Гостевая книга</h1>
 
     <?php if ($error !== ''): ?>
-        <p role="alert"><?php echo htmlspecialchars($error); ?></p>
+        <p role="alert"><?= showText($error) ?></p>
     <?php endif; ?>
 
-    <?php if ($result !== null): ?>
+    <?php if ($rows !== null): ?>
         <form action="gbook.php" method="post">
+            <input type="hidden" name="csrf_token" value="<?= showText($csrfToken) ?>">
             <label for="name">Ваше имя</label><br>
-            <input id="name" type="text" name="name" value="<?php echo htmlspecialchars($name); ?>" required><br>
+            <input id="name" type="text" name="name" maxlength="100" value="<?= showText($name) ?>" required><br>
             <label for="email">Ваш E-mail</label><br>
-            <input id="email" type="email" name="email" value="<?php echo htmlspecialchars($email); ?>" required><br>
+            <input id="email" type="email" name="email" maxlength="100" value="<?= showText($email) ?>" required><br>
             <label for="msg">Сообщение</label><br>
-            <textarea id="msg" name="msg" cols="50" rows="5" required><?php echo htmlspecialchars($msg); ?></textarea><br>
+            <textarea id="msg" name="msg" cols="50" rows="5" required><?= showText($msg) ?></textarea><br>
             <br>
             <input type="submit" value="Добавить!">
         </form>
 
-        <p>Записей в гостевой книге: <?php echo mysqli_num_rows($result); ?></p>
+        <p>Записей в гостевой книге: <?= count($rows) ?></p>
 
-        <?php while ($row = mysqli_fetch_assoc($result)): ?>
+        <?php foreach ($rows as $row): ?>
             <hr>
-            <p><strong><?php echo showText($row['name'] ?? ''); ?></strong> (<?php echo showText($row['email'] ?? ''); ?>)</p>
-            <p><?php echo nl2br(showText($row['msg'] ?? '')); ?></p>
-            <p>
-                <a href="gbook.php?del=<?php echo htmlspecialchars((string) $row['id']); ?>"
-                    onclick="return confirm('Удалить эту запись?');">Удалить</a>
-            </p>
-        <?php endwhile; ?>
-
-        <?php mysqli_free_result($result); ?>
+            <p><strong><?= showText((string) ($row['name'] ?? '')) ?></strong> (<?= showText((string) ($row['email'] ?? '')) ?>)</p>
+            <p><?= nl2br(showText((string) ($row['msg'] ?? ''))) ?></p>
+            <form action="gbook.php" method="post" onsubmit="return confirm('Удалить эту запись?');">
+                <input type="hidden" name="csrf_token" value="<?= showText($csrfToken) ?>">
+                <input type="hidden" name="delete_id" value="<?= showText((string) $row['id']) ?>">
+                <button type="submit">Удалить</button>
+            </form>
+        <?php endforeach; ?>
     <?php endif; ?>
 </body>
 </html>
