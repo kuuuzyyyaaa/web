@@ -42,7 +42,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $message = 'Размер файла превышает допустимый.';
         } else {
             $mime = mime_content_type($file['tmp_name']);
-            $imageInfo = getimagesize($file['tmp_name']);
+            $imageInfo = ($mime === 'image/jpeg') ? @getimagesize($file['tmp_name']) : false;
 
             if ($mime === 'image/jpeg' && $imageInfo !== false && $imageInfo[2] === IMAGETYPE_JPEG) {
                 if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0755, true) && !is_dir(UPLOAD_DIR)) {
