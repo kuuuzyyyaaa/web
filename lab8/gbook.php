@@ -176,5 +176,8 @@ if ($rows === null) {
             </form>
         <?php endforeach; ?>
     <?php endif; ?>
+    <h2>ER-диаграмма БД</h2>
+    <img src="https://www.plantuml.com/plantuml/svg/SoWkIImgAStDuIh9BCb9LN0DqhsmvSAE2nikRBxO02Jt0E46XGiJBqnHkB3vmhwBZHURBcoziEd2lWix5Ixikh0Ng7JpXHqA6Zc9IHQQN5ofUK1ZAXMKSelJYvKK4eiLG0o5QYu51Iq5BQtC52qj1Ii5JxyGXL2_O4ztFrSN1HkR06yT1SVG4FzuJp_d85TVLxyGEpkW1brTiAwynDnKe9umno1d3ySW3KC30qsmU6fkOcOEDWcWZK3X4DU84AvQBeVKl1IWvm00" alt="ER-диаграмма БД гостевой книги" style="max-width: 100%; height: auto;">
+
 </body>
 </html>
