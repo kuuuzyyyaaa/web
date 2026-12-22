@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <form action="<?= htmlspecialchars($_SERVER['REQUEST_URI']) ?>" method="post">
   <p><label for="num1">Число 1</label><br>
-    <input type="text" name="num1" id="num1" value="<?= htmlspecialchars($num1) ?>" required>
+    <input type="number" step="any" name="num1" id="num1" value="<?= htmlspecialchars($num1) ?>" required>
   </p>
 
   <p><label for="operator">Оператор</label><br>
@@ -62,8 +62,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </p>
 
   <p><label for="num2">Число 2</label><br>
-    <input type="text" name="num2" id="num2" value="<?= htmlspecialchars($num2) ?>" required>
+    <input type="number" step="any" name="num2" id="num2" value="<?= htmlspecialchars($num2) ?>" required>
   </p>
 
   <button type="submit">Считать!</button>
 </form>
+
+<script>
+  document.querySelectorAll('#num1, #num2').forEach(function (input) {
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'e' || e.key === 'E' || e.key === '+') {
+        e.preventDefault();
+      }
+    });
+  });
+</script>
