@@ -51,5 +51,8 @@ $user = new SuperUser('Александр', 'alex', 'demo-pass-4', 'Админи
         // Удаляем объекты здесь, чтобы сообщения деструктора попали в блок вывода.
         unset($user1, $user2, $user3, $user);
     ?></pre>
+    <h2>Диаграмма классов</h2>
+    <img src="https://www.plantuml.com/plantuml/svg/hP6n3e8m48RtFiM52IAyW770E3aRDnFIj2SIIwzfYmpAkrkK110J5s_hVxdllajpvxdrJQsOuUBAIuHeQynffxXpw2AuCmWb-YSS7TeXw6kbUOsm1kTjfSinLbHMUfbd9Z1QilBBI548qY5iX8zdr1Jcj1GMb6J4k0krUtscE0dT6rLoka7YiE0zqB79POV6eFqypvB2FxkcC8F-L1yaNsQRHvQDegnZEMePFku9" alt="Диаграмма классов User и SuperUser" style="max-width: 100%; height: auto;">
+
 </body>
 </html>
